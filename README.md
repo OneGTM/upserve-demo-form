@@ -415,7 +415,7 @@ Default's own workflow opens the scheduler. That's what was missing before.
 ROUTING : {              // prospects, by restaurant_status
   brand_new_opening : 'AE',
   replacing_pos     : 'AE',
-  exploring         : 'SDR'
+  exploring         : 'AE'    // SDR branch retired 2026-12-01
 },
 ROUTING_HELP : {         // customers, by help_topic
   add_location      : 'AM',
@@ -427,7 +427,7 @@ ROUTING_HELP : {         // customers, by help_topic
 ```
 
 Sent as `routing_owner`, so Default branches on a plain string. A value missing
-from the map falls back to `SDR` for a prospect and `SUPPORT` for a customer.
+from the map falls back to `AE` for a prospect and `SUPPORT` for a customer.
 
 ### Other knobs
 
@@ -556,6 +556,33 @@ names typed outside this repo, so none of them carry the `usv-` prefix the
 build minifies — they mean the same thing in the source and in the shipped
 embed, and a test asserts each one still works against the built file.
 
+### Restaurant type — the paid landing pages
+
+On a page that asks for it, prospects get a **Restaurant type** dropdown
+instead of the "Where are you today?" cards. It is sent as `restaurant_type`,
+with values spelled as the Salesforce Lead picklist **Restaurant Type**
+(`Type__c`) spells them, so Default maps it straight across:
+
+| Shown | `restaurant_type` |
+|---|---|
+| Full service | `Full Service` |
+| Quick service / fast casual | `Quick Service` |
+| Cafe / bakery | `Cafe / Bakery` |
+| Bar / brewery | `Bar / Brewery` |
+| Franchise / chain location | `Franchise / Chain` |
+| Other | `Other` |
+
+Required. Google's category pre-fills it as a fallback (a bar listing picks
+Bar / brewery, a seafood restaurant Full service, and so on); the visitor can
+change it, and a later Google match never overwrites their own pick. "Not
+listed yet" leaves it blank. Every type routes to `AE`. The status cards are
+removed from the DOM on these pages, and the select on every other page.
+
+Which pages: `CFG.TYPE_PATHS` (`/get/restaurant-pos`, `/get/pos-systems-for-bars`,
+`/compare/toast`), or `data-upserve-type="1"` on a wrapper, or
+`window.USV_ASK_TYPE = true`, or `?type=1` to preview. Same rules as the revenue
+switch; `data-upserve-type="0"` is a deliberate no.
+
 ### Skip "Who are you?" — for prospect-only pages
 
 A page that only gets new business (a paid landing page, say) can answer step 1
@@ -630,7 +657,8 @@ page's channel, the UTMs are the click's.
 |---|---|---|
 | Prospect | Brand-new opening | `AE` |
 | Prospect | Replacing current POS | `AE` |
-| Prospect | Exploring / not sure | `SDR` |
+| Prospect | Exploring / not sure | `AE` |
+| Prospect (type page) | Any restaurant type | `AE` |
 | Customer | Add a new location | `AM` |
 | Customer | Add new products | `AM` |
 | Customer | Product help | `SUPPORT` |
@@ -770,7 +798,7 @@ Every field therefore carries an explicit label, all of them in one place:
 FIELDS : {
   place_postal_code : 'Restaurant ZIP',
   place_hours       : 'Opening hours',
-  routing_owner     : 'Routing owner (AE, SDR, AM or SUPPORT)',
+  routing_owner     : 'Routing owner',
   ...
 }
 ```

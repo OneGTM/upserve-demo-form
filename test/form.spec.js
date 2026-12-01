@@ -158,7 +158,7 @@ test('a permanently closed listing is treated as a new opening, not a POS swap',
 
 /* ── routing ─────────────────────────────────────────────────────────────── */
 
-test('"just exploring" routes to SDR, everything else to AE', async ({ page }) => {
+test('"just exploring" now routes to AE like everything else', async ({ page }) => {
   await open(page);
   await pickRestaurant(page, 'Tautog');
   await continueToStep2(page);
@@ -167,7 +167,7 @@ test('"just exploring" routes to SDR, everything else to AE', async ({ page }) =
   await submit(page);
 
   await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
-  expect((await submissions(page))[0].fields.routing_owner).toBe('SDR');
+  expect((await submissions(page))[0].fields.routing_owner).toBe('AE');
 });
 
 /* ── the traps: nothing may reach Default ────────────────────────────────── */
@@ -334,7 +334,7 @@ test('every field arrives under a readable label, never a raw slug',
 
     expect(labels.place_postal_code).toBe('Restaurant ZIP');
     expect(labels.place_hours).toBe('Opening hours');
-    expect(labels.routing_owner).toBe('Routing owner (AE, SDR, AM or SUPPORT)');
+    expect(labels.routing_owner).toBe('Routing owner');
   });
 
 test('the lead says which form it came from', async ({ page }) => {
@@ -729,7 +729,7 @@ for (const choice of ['product_help', 'account_billing', 'other']) {
 }
 
 for (const [status, owner] of [['brand_new_opening', 'AE'], ['replacing_pos', 'AE'],
-                               ['exploring', 'SDR']]) {
+                               ['exploring', 'AE']]) {
   test('a prospect choosing ' + status + ' routes to ' + owner, async ({ page }) => {
     await walkTo(page, 'prospect', status);
     await submit(page);
@@ -1992,4 +1992,105 @@ test.describe('with JavaScript off', () => {
       ['https://billing.stripe.com/p/login/eVaaHk4Wi1ib8mcaEE', '_blank', 'noopener']
     ]);
   });
+});
+
+/* ── restaurant type: paid landing pages ask it instead of the status cards ── */
+
+const HTML_TYPE = buildPage({ type: '1' });
+const TYPE_SEL = 'select[name="restaurant_type"]';
+const TYPES = ['Full Service', 'Quick Service', 'Cafe / Bakery', 'Bar / Brewery',
+               'Franchise / Chain', 'Other'];
+
+test('a type page asks restaurant type, not where they are', async ({ page }) => {
+  await open(page, 'prospect', HTML_TYPE);
+  await pickRestaurant(page, 'Tautog');
+  await continueToStep2(page);
+  await expect(page.getByText(/tell us about your restaurant/i)).toBeVisible();
+  await expect(page.locator(TYPE_SEL)).toBeVisible();
+  expect(await page.locator('input[name="restaurant_status"]').count()).toBe(0);
+  const opts = await page.locator(TYPE_SEL + ' option').evaluateAll((os) =>
+    os.map((o) => [o.value, o.textContent.trim()]));
+  expect(opts).toEqual([
+    ['', 'Choose one'],
+    ['Full Service', 'Full service'],
+    ['Quick Service', 'Quick service / fast casual'],
+    ['Cafe / Bakery', 'Cafe / bakery'],
+    ['Bar / Brewery', 'Bar / brewery'],
+    ['Franchise / Chain', 'Franchise / chain location'],
+    ['Other', 'Other']]);
+});
+
+test('every other page keeps the status cards and sends no restaurant_type', async ({ page }) => {
+  await open(page, 'prospect');
+  await pickRestaurant(page, 'Tautog');
+  await continueToStep2(page);
+  expect(await page.locator(TYPE_SEL).count()).toBe(0);
+  await fillContact(page);
+  await submit(page);
+  await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
+  const { fields } = (await submissions(page))[0];
+  expect(fields).not.toHaveProperty('restaurant_type');
+  expect(fields.restaurant_status).toBe('replacing_pos');
+});
+
+test('Google pre-fills the type, and the visitor can change it', async ({ page }) => {
+  await open(page, 'prospect', HTML_TYPE);
+  await pickRestaurant(page, 'Tautog');          // seafood_restaurant
+  await continueToStep2(page);
+  await expect(page.locator(TYPE_SEL)).toHaveValue('Full Service');
+  await page.selectOption(TYPE_SEL, 'Bar / Brewery');
+  await fillContact(page);
+  await submit(page);
+  await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
+  const { fields, optionsByName } = (await submissions(page))[0];
+  expect(fields.restaurant_type).toBe('Bar / Brewery');
+  expect(fields.routing_owner).toBe('AE');
+  expect(fields).not.toHaveProperty('restaurant_status');
+  expect(fields).not.toHaveProperty('help_topic');
+  expect(optionsByName.restaurant_type).toEqual(['', ...TYPES]);
+  const ev = await page.evaluate(() => window.__events.find((e) => e.event === 'usv_form_submit'));
+  expect(ev.restaurant_type).toBe('Bar / Brewery');
+});
+
+test('"not listed yet" leaves the type for them, and it is required', async ({ page }) => {
+  await open(page, 'prospect', HTML_TYPE);
+  const input = page.locator('[role="combobox"]');
+  await input.click();
+  await input.fill('Somewhere Brand New');
+  const notListed = page.getByRole('option', { name: /isn.t listed yet/i });
+  await notListed.waitFor({ state: 'visible' });
+  await notListed.click();
+  await continueToStep2(page);
+  await expect(page.locator(TYPE_SEL)).toHaveValue('');
+  await fillContact(page);
+  await submit(page);
+  expect(await submissions(page)).toHaveLength(0);
+  await expect(page.getByText(/pick the one that sounds like you/i)).toBeVisible();
+  await page.selectOption(TYPE_SEL, 'Franchise / Chain');
+  await expect(page.getByText(/pick the one that sounds like you/i)).toBeHidden();
+  await submit(page);
+  await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
+  expect((await submissions(page))[0].fields.restaurant_type).toBe('Franchise / Chain');
+});
+
+test('a customer on a type page sends neither question', async ({ page }) => {
+  await open(page, 'current_customer', HTML_TYPE);
+  await pickRestaurant(page, 'Tautog');
+  await continueToStep2(page);
+  await expect(page.locator(TYPE_SEL)).toBeHidden();
+  await page.locator('input[value="add_location"]').check({ force: true });
+  await fillContact(page);
+  await submit(page);
+  await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
+  const { fields } = (await submissions(page))[0];
+  expect(fields).not.toHaveProperty('restaurant_type');
+  expect(fields.routing_owner).toBe('AM');
+});
+
+test('data-upserve-type="0" keeps the status cards', async ({ page }) => {
+  await open(page, 'prospect', buildPage({ type: '0' }));
+  await pickRestaurant(page, 'Tautog');
+  await continueToStep2(page);
+  expect(await page.locator(TYPE_SEL).count()).toBe(0);
+  await expect(page.locator('div:has(> [value="exploring"])')).toBeVisible();
 });

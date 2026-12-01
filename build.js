@@ -52,7 +52,13 @@ function minifyJs(src) {
            only skips functions that use `this` or `arguments`; none of ours are
            constructed with `new`, which is the case it is named for. */
         [tmp, '--ecma', '2015', '--compress', 'passes=3,unsafe_arrows=true,unsafe_methods=true',
-         '--mangle', '--format', 'quote_style=1'],
+         '--mangle',
+         /* The form's own state names (S.*). None of them is read from outside
+            the script or appears on any other object, so shortening them is
+            safe; worth ~500 characters. Add a name here only after checking
+            that. */
+         '--mangle-props', 'regex=/^(verified|visitor|step|routing|typoDismissed|submitted|submitting|typeAuto|topicSet|typoFix|cbRegistered|renderedAt|placesReady)$/',
+         '--format', 'quote_style=1'],
         { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
       fs.unlinkSync(tmp);
       if (out && out.trim()) return out.trim();

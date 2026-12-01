@@ -218,6 +218,11 @@
   transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease;
 }
 #usv-demo .usv-input::placeholder{color:#a8a29a;}
+#usv-demo .usv-select{position:relative;}
+#usv-demo .usv-select select:invalid{color:#a8a29a;}
+#usv-demo .usv-select::after{content:"";position:absolute;right:17px;top:21px;
+  width:7px;height:7px;border:solid;border-width:0 2px 2px 0;
+  transform:rotate(45deg);pointer-events:none;}
 #usv-demo .usv-input:hover{border-color:#c3bcb2;}
 #usv-demo .usv-input:focus{
   border-color:var(--usv-ink);
@@ -584,8 +589,7 @@
                  below it and would cover anything placed underneath. -->
             <div class="usv-labelrow">
               <label class="usv-label" for="usv-name">Restaurant or business name<span class="usv-req">*</span></label>
-              <button type="button" class="usv-newbtn" id="usv-newbtn"
-                      aria-label="If you are a new business, use New Restaurant as the name">If you&rsquo;re a new business use &ldquo;New Restaurant&rdquo;</button>
+              <button type="button" class="usv-newbtn" id="usv-newbtn">If you&rsquo;re a new business use &ldquo;New Restaurant&rdquo;</button>
             </div>
 
             <div class="usv-combo">
@@ -647,6 +651,23 @@
               <div class="usv-card-opt"><input type="radio" id="usv-cstatus2" name="restaurant_status" value="replacing_pos" aria-describedby="usv-cstatus2d"><label class="usv-card-hit" for="usv-cstatus2">We&rsquo;re replacing our current POS</label><span class="usv-card-d" id="usv-cstatus2d">Open on something else</span></div>
               <div class="usv-card-opt"><input type="radio" id="usv-cstatus3" name="restaurant_status" value="exploring" aria-describedby="usv-cstatus3d"><label class="usv-card-hit" for="usv-cstatus3">We&rsquo;re just exploring</label><span class="usv-card-d" id="usv-cstatus3d">No firm timeline</span></div>
             </fieldset>
+            <!-- Restaurant type: asked instead of the cards above on pages that
+                 opt in (paid landing pages). Values are the Salesforce Lead
+                 "Restaurant Type" (Type__c) picklist spellings. See askType(). -->
+            <div class="usv-type" id="usv-type-wrap">
+              <label class="usv-label" for="usv-type">Restaurant type<span class="usv-req">*</span></label>
+              <div class="usv-select">
+                <select class="usv-input" id="usv-type" name="restaurant_type">
+                  <option value="" selected disabled>Choose one</option>
+                  <option value="Full Service">Full service</option>
+                  <option value="Quick Service">Quick service / fast casual</option>
+                  <option value="Cafe / Bakery">Cafe / bakery</option>
+                  <option value="Bar / Brewery">Bar / brewery</option>
+                  <option value="Franchise / Chain">Franchise / chain location</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
             <p class="usv-err" id="usv-status-err">Pick the one that sounds like you.</p>
           </div>
 
@@ -830,8 +851,8 @@
        side is the wire name and should stay stable once Default has mapped it. */
     FIELDS : {
       form_type            : 'Form type',
-      routing_owner        : 'Routing owner (AE, SDR, AM or SUPPORT)',
-      place_source         : 'Place source (google, manual, not listed)',
+      routing_owner        : 'Routing owner',
+      place_source         : 'Place source',
       place_verified       : 'Place verified on Google',
 
       place_id             : 'Google Place ID',
@@ -843,14 +864,14 @@
       place_country        : 'Restaurant country',
       place_lat            : 'Restaurant latitude',
       place_lng            : 'Restaurant longitude',
-      place_timezone_offset: 'Restaurant UTC offset (minutes)',
+      place_timezone_offset: 'UTC offset (minutes)',
 
       place_website        : 'Restaurant website',
-      place_phone          : 'Restaurant phone (from Google)',
-      place_category       : 'Restaurant category (from Google)',
+      place_phone          : 'Google phone',
+      place_category       : 'Google category',
       place_primary_type   : 'Google primary type',
       place_types          : 'Google place types',
-      place_service_area_only: 'Delivery or service area only (no storefront)',
+      place_service_area_only: 'Service area only',
       place_phone_e164     : 'Restaurant phone (E.164)',
       place_price_range    : 'Google price range',
       place_hours          : 'Opening hours',
@@ -858,23 +879,23 @@
       place_review_count   : 'Google review count',
       place_price_level    : 'Google price level',
       place_business_status: 'Google business status',
-      place_closed         : 'Listing closed (permanently or temporarily)',
+      place_closed         : 'Listing closed',
 
-      email_type           : 'Email type (business, free, disposable)',
+      email_type           : 'Email type',
       email_domain         : 'Email domain',
       email_domain_match   : 'Email matches restaurant website',
       phone_vs_place       : 'Phone vs restaurant line',
 
-      lead_source          : 'Lead source (channel)',
+      lead_source          : 'Lead source',
       utm_source           : 'UTM source',
       utm_medium           : 'UTM medium',
       utm_campaign         : 'UTM campaign',
       utm_term             : 'UTM term',
       utm_content          : 'UTM content',
       gclid                : 'Google Click ID',
-      wbraid               : 'Google click ID, iOS web (wbraid)',
-      gbraid               : 'Google click ID, iOS app (gbraid)',
-      from_page            : 'Sent from page (?from=)',
+      wbraid               : 'Google wbraid',
+      gbraid               : 'Google gbraid',
+      from_page            : 'Sent from page',
       landing_page         : 'Landing page',
       referrer             : 'Referrer'
     },
@@ -917,6 +938,17 @@
       // '/request-a-demo-revenue',
     ],
 
+    /* -- Restaurant type ---------------------------------------------------
+       Pages that ask "Restaurant type" (a dropdown) instead of "Where are you
+       today?". Same four routes as revenue, in the order askType() checks:
+       window.USV_ASK_TYPE = true, ?type=1, the wrapper attribute
+       data-upserve-type = 1, then this list. Every type routes to AE. */
+    TYPE_PATHS : [
+      '/get/restaurant-pos',
+      '/get/pos-systems-for-bars',
+      '/compare/toast'
+    ],
+
     /* -- Behaviour ---------------------------------------------------------- */
     REGIONS            : ['us', 'ca'],   // Places country filter
     MIN_SUBMIT_SECONDS : 3,              // submit-speed floor
@@ -933,7 +965,7 @@
     ROUTING : {
       brand_new_opening : 'AE',
       replacing_pos     : 'AE',
-      exploring         : 'SDR'
+      exploring         : 'AE'      /* the SDR branch was retired 2026-12-01 */
     },
 
     ROUTING_HELP : {
@@ -951,6 +983,8 @@
   var $  = function (id) { return document.getElementById(id); };
   var on = function (el, ev, fn) { if (el) el.addEventListener(ev, fn); };
   var root = $('usv-demo');
+  function rq(q) { return root.querySelector(q); }
+  function rqa(q) { return root.querySelectorAll(q); }
   if (!root || root.dataset.usvBooted === '1') { return; }
   root.dataset.usvBooted = '1';
 
@@ -977,9 +1011,10 @@
     return host ? !/^(0|false)?$/i.test((host.getAttribute(attr) || '').trim()) : null;
   }
 
-  function askRevenue() {
-    if (window.USV_ASK_REVENUE === true) return true;
-    if (/[?&]rev=1/.test(window.location.search)) return true;
+  function askRevenue() { return asks('USV_ASK_REVENUE', 'rev', 'revenue', CFG.REVENUE_PATHS); }
+  function asks(glob, q, attr, paths) {
+    if (window[glob] === true) return true;
+    if (new RegExp('[?&]' + q + '=1').test(window.location.search)) return true;
 
     /* The nearest ancestor carrying the attribute — the section or div wrapping
        the Embed element. Its VALUE decides, so data-upserve-revenue="0" on a
@@ -988,18 +1023,27 @@
        Trimmed and case-insensitive: this is typed into a Designer field by
        hand, and "False" or a trailing space must not silently mean the
        opposite of what it says. */
-    var says = pageSays('data-upserve-revenue');
+    var says = pageSays('data-upserve-' + attr);
     if (says !== null) return says;
 
     /* Trailing slashes trimmed on BOTH sides, so an entry written either way
        matches a visitor who arrived either way. Comparing the list raw is the
        kind of bug that costs a rebuild and a re-paste to discover. */
     var here = trimSlash(window.location.pathname);
-    for (var i = 0; i < CFG.REVENUE_PATHS.length; i++) {
-      if (trimSlash(CFG.REVENUE_PATHS[i]) === here) return true;
+    for (var i = 0; i < paths.length; i++) {
+      if (trimSlash(paths[i]) === here) return true;
     }
     return false;
   }
+
+  /* One field, two questions: whichever this page does not ask is removed,
+     so it can never reach Default. */
+  var ASK_TYPE = asks('USV_ASK_TYPE', 'type', 'type', CFG.TYPE_PATHS);
+  (function () {
+    var dead = ASK_TYPE ? rq('#usv-f-status fieldset')
+                        : document.getElementById('usv-type-wrap');
+    if (dead && dead.parentNode) dead.parentNode.removeChild(dead);
+  })();
 
   var ASK_REVENUE = askRevenue();
   if (!ASK_REVENUE) {
@@ -1456,6 +1500,7 @@
     /* "not listed" almost always means brand-new, so pre-select it. They can
        still change it on the next step. */
     preselectStatus('brand_new_opening');
+    setType('', true);
     track('place_selected', { place_source: 'not_listed' });
     clearErr($('usv-f-name'));
     nameInput.focus();
@@ -1505,6 +1550,7 @@
          the space, where the old listing is all Google still knows about. */
       track('place_selected', { place_source: 'google',
                                  business_status: place.businessStatus || '' });
+      if (ASK_TYPE) guessType(place);
       if (place.businessStatus === 'CLOSED_PERMANENTLY') preselectStatus('brand_new_opening');
       else if (place.businessStatus === 'OPERATIONAL') preselectStatus('replacing_pos');
       newSessionToken();          // session closes once details are fetched
@@ -1608,15 +1654,44 @@
   /* =========================================================================
      Status cards
      ========================================================================= */
-  var statusInputs = root.querySelectorAll('input[name="restaurant_status"]');
+  var statusInputs = rqa('input[name="restaurant_status"]');
 
   function paintStatus() {
-    var opts = root.querySelectorAll('.usv-card-opt');
+    var opts = rqa('.usv-card-opt');
     for (var i = 0; i < opts.length; i++) {
       var input = opts[i].querySelector('input');
       opts[i].classList.toggle('is-on', !!(input && input.checked));
     }
   }
+  /* Restaurant type. Google's category fills it in as a fallback; whatever
+     the visitor picks wins, and a new place only replaces our own guess. */
+  var typeSelect = $('usv-type');
+  function typeVal() { return ASK_TYPE && typeSelect ? typeSelect.value : ''; }
+  function setType(v, auto) {
+    if (!ASK_TYPE || !typeSelect) return;
+    if (!auto) { typeSelect.value = v; S.typeAuto = false; return; }
+    if (typeSelect.value && !S.typeAuto) return;
+    typeSelect.value = v;
+    S.typeAuto = !!v;
+    if (v) clearErr($('usv-f-status'));
+  }
+  /* Google's category, best first: the primary type, then the rest. */
+  function guessType(place) {
+    var ts = [place.primaryType].concat(place.types || []), g = '', t;
+    for (var i = 0; !g && i < ts.length; i++) {
+      t = String(ts[i] || '');
+      g = /^(bar|pub|wine_bar|night_club|brew\w+|\w+_bar)$/.test(t) && t != 'snack_bar' ? 'Bar / Brewery'
+        : /^(fast_food|hamburger)_r|^(meal_takeaway|sandwich_shop|deli|snack_bar)$/.test(t) ? 'Quick Service'
+        : /^(cafe|coffee_shop|bakery|tea_house|\w+_shop)$/.test(t) ? 'Cafe / Bakery'
+        : /restaurant$|^(steak_house|diner)$/.test(t) ? 'Full Service' : '';
+    }
+    setType(g, true);
+  }
+  on(typeSelect, 'change', function () {
+    S.typeAuto = false;
+    clearErr($('usv-f-status'));
+  });
+
   function preselectStatus(v) {
     for (var i = 0; i < statusInputs.length; i++) {
       if (statusInputs[i].value === v) { statusInputs[i].checked = true; break; }
@@ -1870,11 +1945,12 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     var ok = true;
 
     if (isCustomer()) {
-      if (!root.querySelector('input[name="help_topic"]:checked')) {
+      if (!rq('input[name="help_topic"]:checked')) {
         setErr($('usv-f-help')); ok = false;
       } else clearErr($('usv-f-help'));
     } else {
-      if (!root.querySelector('input[name="restaurant_status"]:checked')) {
+      if (ASK_TYPE ? !typeVal()
+                   : !rq('input[name="restaurant_status"]:checked')) {
         setErr($('usv-f-status')); ok = false;
       } else clearErr($('usv-f-status'));
 
@@ -1973,7 +2049,9 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
            name — skipping past it would scroll a required field off the top
            and leave them to discover it at submit. Focusing a select opens no
            picker and raises no keyboard, so this costs a phone nothing. */
-        if (!root.querySelector('input[name="restaurant_status"]:checked')) return;
+        if (ASK_TYPE) {
+          if (!typeVal()) { if (!isCustomer() && typeSelect) typeSelect.focus(); return; }
+        } else if (!rq('input[name="restaurant_status"]:checked')) return;
         /* Radios, unlike the select this used to be, would pop the card into a
            focus ring before they have chosen anything — and focusing one of
            three is a claim about which. So when the range is unanswered we
@@ -1991,7 +2069,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     } catch (e) { /* no-op */ }
   }
 
-  var helpInputs = root.querySelectorAll('input[name="help_topic"]');
+  var helpInputs = rqa('input[name="help_topic"]');
   for (var hi = 0; hi < helpInputs.length; hi++) {
     on(helpInputs[hi], 'change', function () {
       paintStatus();
@@ -2002,7 +2080,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
 
   /* Same wiring the other two card groups get: repaint the selected state and
      drop the error the moment they answer. */
-  var revInputs = root.querySelectorAll('input[name="annual_revenue"]');
+  var revInputs = rqa('input[name="annual_revenue"]');
   for (var ri = 0; ri < revInputs.length; ri++) {
     on(revInputs[ri], 'change', function () {
       paintStatus();
@@ -2011,7 +2089,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
   }
 
   function revenuePicked() {
-    return root.querySelector('input[name="annual_revenue"]:checked');
+    return rq('input[name="annual_revenue"]:checked');
   }
 
   function isCustomer() { return S.visitor === 'current_customer'; }
@@ -2041,11 +2119,12 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     clearErr($('usv-f-help'));
     if (ASK_REVENUE) clearErr($('usv-f-rev'));
     txt($('usv-h2'), S.topicSet ? 'How can we reach you?'
-                  : c ? 'What do you need help with?' : 'Where are you today?');
+                  : c ? 'What do you need help with?'
+                  : ASK_TYPE ? 'Tell us about your restaurant.' : 'Where are you today?');
     paintSubmit();
   }
 
-  var visitorInputs = root.querySelectorAll('input[name="visitor_type"]');
+  var visitorInputs = rqa('input[name="visitor_type"]');
   for (var vi = 0; vi < visitorInputs.length; vi++) {
     on(visitorInputs[vi], 'change', function () {
       paintStatus();
@@ -2055,7 +2134,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
   }
 
   on($('usv-next0'), 'click', function () {
-    var picked = root.querySelector('input[name="visitor_type"]:checked');
+    var picked = rq('input[name="visitor_type"]:checked');
     if (!picked) { setErr($('usv-f-visitor')); return; }
     S.visitor = picked.value;
     track('visitor_type', { visitor_type: S.visitor });
@@ -2074,7 +2153,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
      to a question they never saw. The card is checked, not removed, so
      visitor_type reaches Default exactly as if they had tapped it. */
   function skipTriage(visitor) {
-    root.querySelector('input[value="' + visitor + '"]').checked = true;
+    rq('input[value="' + visitor + '"]').checked = true;
     S.visitor = visitor;
     paintStatus();
     $('usv-back1').hidden = true;
@@ -2152,11 +2231,8 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
      operator on a burner is still a real operator, so this never blocks. */
   var DISPOSABLE = toSet((
     'mailinator.com guerrillamail.com sharklasers.com 10minutemail.com ' +
-    'tempmail.com temp-mail.org yopmail.com throwawaymail.com trashmail.com ' +
-    'maildrop.cc dispostable.com getnada.com mailnesia.com fakeinbox.com ' +
-    'spamgourmet.com mintemail.com moakt.com emailondeck.com tempr.email ' +
-    'mytemp.email discard.email fake-email.com mailsac.com inboxbear.com ' +
-    'tempmailo.com burnermail.io'
+    'tempmail.com temp-mail.org yopmail.com trashmail.com maildrop.cc ' +
+    'getnada.com mailsac.com burnermail.io'
   ).split(' '));
 
   function classifyEmail(domain) {
@@ -2238,9 +2314,9 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
 
   function syncHiddenFields() {
     var place  = S.place;
-    var status = root.querySelector('input[name="restaurant_status"]:checked');
+    var status = rq('input[name="restaurant_status"]:checked');
     var statusVal = status ? status.value : '';
-    var help = root.querySelector('input[name="help_topic"]:checked');
+    var help = rq('input[name="help_topic"]:checked');
     var helpVal = help ? help.value : '';
     var email  = emailInput.value.trim();
     var domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
@@ -2253,7 +2329,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     var v = {};
     v.routing_owner  = isCustomer()
       ? (CFG.ROUTING_HELP[helpVal] || 'SUPPORT')
-      : (CFG.ROUTING[statusVal] || 'SDR');
+      : ASK_TYPE ? 'AE' : (CFG.ROUTING[statusVal] || 'AE');
     S.routing = v.routing_owner;
 
     v.place_id       = place && place.id ? String(place.id) : '';
@@ -2334,8 +2410,8 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
 
     /* Whichever question was not asked must not reach Default at all —
        an empty restaurant_status on an AM lead reads as missing data. */
-    var unused = root.querySelectorAll(isCustomer()
-      ? 'input[name="restaurant_status"]' : 'input[name="help_topic"]'), un;
+    var unused = rqa(isCustomer()
+      ? '[name="restaurant_status"],[name="restaurant_type"]' : 'input[name="help_topic"]'), un;
     for (un = 0; un < unused.length; un++) unused[un].removeAttribute('name');
 
     /* The traps have done their job by the time we get here. Drop their names
@@ -2436,7 +2512,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
      before someone commits, so both have to match where they actually land. */
   function helpRoute() {
     if (!isCustomer()) return '';
-    var picked = root.querySelector('input[name="help_topic"]:checked');
+    var picked = rq('input[name="help_topic"]:checked');
     return picked ? (CFG.ROUTING_HELP[picked.value] || '') : '';
   }
   function routesToSupport() { return helpRoute() === 'SUPPORT'; }
@@ -2554,7 +2630,8 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
       place_source  : S.match,
       place_verified: String(S.verified),
       routing_owner : S.routing,          /* set by syncHiddenFields, both branches */
-      annual_revenue: ASK_REVENUE && revenuePicked() ? revenuePicked().value : ''
+      annual_revenue: ASK_REVENUE && revenuePicked() ? revenuePicked().value : '',
+      restaurant_type: isCustomer() ? '' : typeVal()
     });
     setBusy(true);
     registerDefaultCallbacks();
@@ -2618,6 +2695,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
       $('usv-last').value  = 'Rivera';
       phoneInput.value     = '(305) 555-0142';
       preselectStatus('replacing_pos');
+      setType('Full Service');
     }
 
     document.addEventListener('click', function (e) {
