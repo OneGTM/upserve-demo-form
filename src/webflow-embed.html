@@ -218,6 +218,16 @@
   transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease;
 }
 #usv-demo .usv-input::placeholder{color:#a8a29a;}
+/* Restaurant type: a native select dressed as a .usv-input, with a chevron. */
+#usv-demo .usv-select{position:relative;}
+#usv-demo .usv-select select{padding-right:40px;cursor:pointer;}
+#usv-demo .usv-select select:invalid{color:#a8a29a;}
+#usv-demo .usv-select option{color:var(--usv-ink);}
+#usv-demo .usv-select::after{
+  content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;
+  margin-top:-6px;border:solid var(--usv-ink);border-width:0 2px 2px 0;
+  transform:rotate(45deg);pointer-events:none;
+}
 #usv-demo .usv-input:hover{border-color:#c3bcb2;}
 #usv-demo .usv-input:focus{
   border-color:var(--usv-ink);
@@ -638,16 +648,22 @@
             <button type="button" class="usv-place-edit" id="usv-place-edit">Change</button>
           </div>
 
-          <h2 class="usv-h" id="usv-h2">Where are you <em>today</em>?</h2>
+          <h2 class="usv-h" id="usv-h2">Tell us about <em>your</em> restaurant.</h2>
 
           <div class="usv-field" id="usv-f-status">
-            <fieldset class="usv-cards">
-              <legend class="usv-sr">Restaurant status</legend>
-              <div class="usv-card-opt"><input type="radio" id="usv-cstatus1" name="restaurant_status" value="brand_new_opening" aria-describedby="usv-cstatus1d"><label class="usv-card-hit" for="usv-cstatus1">We&rsquo;re opening a brand-new spot</label><span class="usv-card-d" id="usv-cstatus1d">Not open yet</span></div>
-              <div class="usv-card-opt"><input type="radio" id="usv-cstatus2" name="restaurant_status" value="replacing_pos" aria-describedby="usv-cstatus2d"><label class="usv-card-hit" for="usv-cstatus2">We&rsquo;re replacing our current POS</label><span class="usv-card-d" id="usv-cstatus2d">Open on something else</span></div>
-              <div class="usv-card-opt"><input type="radio" id="usv-cstatus3" name="restaurant_status" value="exploring" aria-describedby="usv-cstatus3d"><label class="usv-card-hit" for="usv-cstatus3">We&rsquo;re just exploring</label><span class="usv-card-d" id="usv-cstatus3d">No firm timeline</span></div>
-            </fieldset>
-            <p class="usv-err" id="usv-status-err">Pick the one that sounds like you.</p>
+            <label class="usv-label" for="usv-type">Restaurant type<span class="usv-req">*</span></label>
+            <div class="usv-select">
+              <select class="usv-input" id="usv-type" name="restaurant_type" required>
+                <option value="" selected disabled>Choose one</option>
+                <option value="full_service">Full service</option>
+                <option value="quick_service">Quick service / fast casual</option>
+                <option value="cafe_bakery">Cafe / bakery</option>
+                <option value="bar_brewery">Bar / brewery</option>
+                <option value="franchise_chain">Franchise / chain location</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <p class="usv-err" id="usv-status-err">Pick the closest match.</p>
           </div>
 
           <!-- The customer branch asks a different question in the same slot.
@@ -925,15 +941,18 @@
     MAX_SUGGESTIONS    : 5,
 
     /* Who owns the outcome. Two maps because the two branches ask different
-       questions — a prospect's timeline, or a customer's need.
+       questions — a prospect's restaurant type, or a customer's need.
 
        AE / SDR / AM all mean "book a meeting". SUPPORT means the opposite:
        the visitor is shown support routes instead, and the submission is
        tagged so Default never drops it in a sales queue. */
-    ROUTING : {
-      brand_new_opening : 'AE',
-      replacing_pos     : 'AE',
-      exploring         : 'SDR'
+    ROUTING : {           /* prospects, by restaurant_type */
+      full_service    : 'AE',
+      quick_service   : 'AE',
+      cafe_bakery     : 'AE',
+      bar_brewery     : 'AE',
+      franchise_chain : 'AE',
+      other           : 'AE'
     },
 
     ROUTING_HELP : {
@@ -1453,9 +1472,6 @@
     S.match    = 'not_listed';
     if (fillEmpty || !nameInput.value.trim()) nameInput.value = 'New Restaurant';
     setIcon('search');
-    /* "not listed" almost always means brand-new, so pre-select it. They can
-       still change it on the next step. */
-    preselectStatus('brand_new_opening');
     track('place_selected', { place_source: 'not_listed' });
     clearErr($('usv-f-name'));
     nameInput.focus();
@@ -1505,8 +1521,6 @@
          the space, where the old listing is all Google still knows about. */
       track('place_selected', { place_source: 'google',
                                  business_status: place.businessStatus || '' });
-      if (place.businessStatus === 'CLOSED_PERMANENTLY') preselectStatus('brand_new_opening');
-      else if (place.businessStatus === 'OPERATIONAL') preselectStatus('replacing_pos');
       newSessionToken();          // session closes once details are fetched
       say('Matched ' + (place.displayName || label));
     }).catch(function (err) {
@@ -1606,10 +1620,13 @@
      ========================================================================= */
 
   /* =========================================================================
-     Status cards
+     Restaurant type (prospects)
      ========================================================================= */
-  var statusInputs = root.querySelectorAll('input[name="restaurant_status"]');
+  var typeSelect = $('usv-type');
+  function typeVal() { return typeSelect ? typeSelect.value : ''; }
 
+  /* Repaints the selected state of the card groups that remain (visitor,
+     help topic, revenue). */
   function paintStatus() {
     var opts = root.querySelectorAll('.usv-card-opt');
     for (var i = 0; i < opts.length; i++) {
@@ -1617,18 +1634,13 @@
       opts[i].classList.toggle('is-on', !!(input && input.checked));
     }
   }
-  function preselectStatus(v) {
-    for (var i = 0; i < statusInputs.length; i++) {
-      if (statusInputs[i].value === v) { statusInputs[i].checked = true; break; }
-    }
-    paintStatus();
+  function preselectType(v) {
+    if (typeSelect) typeSelect.value = v;
   }
-  for (var si = 0; si < statusInputs.length; si++) {
-    on(statusInputs[si], 'change', function () {
-      paintStatus();
-      clearErr($('usv-f-status'));
-    });
-  }
+  on(typeSelect, 'change', function () {
+    clearErr($('usv-f-status'));
+    if (typeof paintSubmit === 'function') paintSubmit();
+  });
 
   /* =========================================================================
      Email — typo rescue. Suggests, never blocks.
@@ -1874,7 +1886,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
         setErr($('usv-f-help')); ok = false;
       } else clearErr($('usv-f-help'));
     } else {
-      if (!root.querySelector('input[name="restaurant_status"]:checked')) {
+      if (!typeVal()) {
         setErr($('usv-f-status')); ok = false;
       } else clearErr($('usv-f-status'));
 
@@ -1967,17 +1979,11 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
       showPanel(step2);
       $('usv-dot3').classList.add('is-on');
       window.setTimeout(function () {
-        /* Only when we answered the first question for them: pick up where
-           they actually left off, which is the first empty thing BELOW that
-           answer. On a page asking for revenue that is the range, not the
-           name — skipping past it would scroll a required field off the top
-           and leave them to discover it at submit. Focusing a select opens no
-           picker and raises no keyboard, so this costs a phone nothing. */
-        if (!root.querySelector('input[name="restaurant_status"]:checked')) return;
-        /* Radios, unlike the select this used to be, would pop the card into a
-           focus ring before they have chosen anything — and focusing one of
-           three is a claim about which. So when the range is unanswered we
-           focus nothing and let them see the whole question. */
+        /* Pick up at the first unanswered thing. Focusing a select opens no
+           picker and raises no keyboard, so this costs a phone nothing. The
+           revenue radios get no focus: focusing one of three is a claim about
+           which, so we let them see the whole question. */
+        if (!isCustomer() && typeSelect && !typeVal()) { typeSelect.focus(); return; }
         if (ASK_REVENUE && !revenuePicked()) return;
         var firstEmpty = $('usv-first');
         if (firstEmpty && !firstEmpty.value) firstEmpty.focus();
@@ -2041,7 +2047,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     clearErr($('usv-f-help'));
     if (ASK_REVENUE) clearErr($('usv-f-rev'));
     txt($('usv-h2'), S.topicSet ? 'How can we reach you?'
-                  : c ? 'What do you need help with?' : 'Where are you today?');
+                  : c ? 'What do you need help with?' : 'Tell us about your restaurant.');
     paintSubmit();
   }
 
@@ -2238,8 +2244,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
 
   function syncHiddenFields() {
     var place  = S.place;
-    var status = root.querySelector('input[name="restaurant_status"]:checked');
-    var statusVal = status ? status.value : '';
+    var statusVal = typeVal();
     var help = root.querySelector('input[name="help_topic"]:checked');
     var helpVal = help ? help.value : '';
     var email  = emailInput.value.trim();
@@ -2333,9 +2338,9 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     v.form_type    = 'demo';
 
     /* Whichever question was not asked must not reach Default at all —
-       an empty restaurant_status on an AM lead reads as missing data. */
+       an empty restaurant_type on an AM lead reads as missing data. */
     var unused = root.querySelectorAll(isCustomer()
-      ? 'input[name="restaurant_status"]' : 'input[name="help_topic"]'), un;
+      ? 'select[name="restaurant_type"]' : 'input[name="help_topic"]'), un;
     for (un = 0; un < unused.length; un++) unused[un].removeAttribute('name');
 
     /* The traps have done their job by the time we get here. Drop their names
@@ -2617,7 +2622,7 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
       $('usv-first').value = 'Alex';
       $('usv-last').value  = 'Rivera';
       phoneInput.value     = '(305) 555-0142';
-      preselectStatus('replacing_pos');
+      preselectType('full_service');
     }
 
     document.addEventListener('click', function (e) {
