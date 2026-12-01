@@ -221,19 +221,22 @@
       (<code>match</code> / <code>personal</code> / <code>different</code>) &mdash; a personal
       inbox is its own answer, not a failure. Whether the phone is the restaurant&rsquo;s
       listed line. Whether the address is a throwaway. And whether Google has the place
-      marked closed.</p>
+      marked closed &mdash; which pre-selects &ldquo;brand-new opening,&rdquo; because a
+      shuttered listing usually means someone is taking the space over.</p>
     </div>
   </div>
 
   <h2 class="sect">Where it routes</h2>
 
   <div class="routes">
-    <div class="route"><span>New to Upserve, any restaurant type</span><span class="owner">AE</span></div>
+    <div class="route"><span>Opening a brand-new spot</span><span class="owner">AE</span></div>
+    <div class="route"><span>Replacing a current POS</span><span class="owner">AE</span></div>
+    <div class="route"><span>Just exploring</span><span class="owner">AE</span></div>
   </div>
 
   <p class="foot">
     Default ingests <strong>everything</strong> &mdash; contact details, restaurant name,
-    restaurant type, the resolved place, and UTM. Routing arrives as a submitted
+    business type, status, the resolved place, and UTM. Routing arrives as a submitted
     field, not a webhook, so Default branches on it with the conditional logic it already
     has and never waits on anything mid-workflow. Ships as one custom-code embed.
   </p>

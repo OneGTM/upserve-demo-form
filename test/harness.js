@@ -179,6 +179,7 @@ const STUB = `<script>
  *   { leadSource: 'paid' }    a wrapper carrying data-upserve-lead-source
  *   { prospect: '1' }         a wrapper carrying data-upserve-prospect
  *   { customer: 'add_products' }  a wrapper carrying data-upserve-customer
+ *   { type: '1' }             a wrapper carrying data-upserve-type
  */
 function page(opts = {}) {
   // The build emits ONE of two shapes: a single embed.html when it fits under
@@ -217,6 +218,7 @@ function page(opts = {}) {
   if (opts.leadSource != null) attr += ' data-upserve-lead-source="' + opts.leadSource + '"';
   if (opts.prospect != null) attr += ' data-upserve-prospect="' + opts.prospect + '"';
   if (opts.customer != null) attr += ' data-upserve-customer="' + opts.customer + '"';
+  if (opts.type != null) attr += ' data-upserve-type="' + opts.type + '"';
   const open = attr ? '<div' + attr + '>' : '';
   const close = attr ? '</div>' : '';
 

@@ -412,13 +412,10 @@ Default's own workflow opens the scheduler. That's what was missing before.
 ### Routing
 
 ```js
-ROUTING : {              // prospects, by restaurant_type
-  full_service      : 'AE',
-  quick_service     : 'AE',
-  cafe_bakery       : 'AE',
-  bar_brewery       : 'AE',
-  franchise_chain   : 'AE',
-  other             : 'AE'
+ROUTING : {              // prospects, by restaurant_status
+  brand_new_opening : 'AE',
+  replacing_pos     : 'AE',
+  exploring         : 'AE'    // SDR branch retired 2026-12-01
 },
 ROUTING_HELP : {         // customers, by help_topic
   add_location      : 'AM',
@@ -430,7 +427,7 @@ ROUTING_HELP : {         // customers, by help_topic
 ```
 
 Sent as `routing_owner`, so Default branches on a plain string. A value missing
-from the map falls back to `SDR` for a prospect and `SUPPORT` for a customer.
+from the map falls back to `AE` for a prospect and `SUPPORT` for a customer.
 
 ### Other knobs
 
@@ -450,19 +447,16 @@ One form, two branches, three steps. Step 1 decides which branch.
 
 | Step 1: who they are | Step 2 | Step 3 |
 |---|---|---|
-| I'm new to Upserve (`prospect`) | Restaurant finder | **Restaurant type** (dropdown), then contact |
+| I'm new to Upserve (`prospect`) | Restaurant finder | **Restaurant status**, then contact |
 | I'm already an Upserve customer (`current_customer`) | Restaurant finder | **What they need help with**, then contact |
 
-| `restaurant_type` (select) | `help_topic` |
+| `restaurant_status` | `help_topic` |
 |---|---|
-| `full_service` — Full service | `add_location` — add a new location |
-| `quick_service` — Quick service / fast casual | `add_products` — add new products |
-| `cafe_bakery` — Cafe / bakery | `product_help` — product help |
-| `bar_brewery` — Bar / brewery | `account_billing` — account or billing |
-| `franchise_chain` — Franchise / chain location | `other` — something else |
-| `other` — Other | |
-
-The type is never pre-filled from Google: the visitor always picks it.
+| `brand_new_opening` — opening a brand-new spot | `add_location` — add a new location |
+| `replacing_pos` — replacing our current POS | `add_products` — add new products |
+| `exploring` — just exploring | `product_help` — product help |
+| | `account_billing` — account or billing |
+| | `other` — something else |
 
 All fields are required on both branches: first name, last name, email,
 mobile phone, restaurant name, and the branch question, plus annual revenue
@@ -481,7 +475,7 @@ existing customer asking for support is not being qualified.
 | `1m_plus` | $1M+ |
 
 Three radio cards laid out across, not a dropdown. The same card component as
-the help-topic cards, only compact — no dot, centred label, tighter
+the timeline question above it, only compact — no dot, centred label, tighter
 padding — so it reads as three across on a laptop and one per line on a phone.
 
 A dropdown was the first cut, and the reason to move off it is that it hides
@@ -562,6 +556,33 @@ names typed outside this repo, so none of them carry the `usv-` prefix the
 build minifies — they mean the same thing in the source and in the shipped
 embed, and a test asserts each one still works against the built file.
 
+### Restaurant type — the paid landing pages
+
+On a page that asks for it, prospects get a **Restaurant type** dropdown
+instead of the "Where are you today?" cards. It is sent as `restaurant_type`,
+with values spelled as the Salesforce Lead picklist **Restaurant Type**
+(`Type__c`) spells them, so Default maps it straight across:
+
+| Shown | `restaurant_type` |
+|---|---|
+| Full service | `Full Service` |
+| Quick service / fast casual | `Quick Service` |
+| Cafe / bakery | `Cafe / Bakery` |
+| Bar / brewery | `Bar / Brewery` |
+| Franchise / chain location | `Franchise / Chain` |
+| Other | `Other` |
+
+Required. Google's category pre-fills it as a fallback (a bar listing picks
+Bar / brewery, a seafood restaurant Full service, and so on); the visitor can
+change it, and a later Google match never overwrites their own pick. "Not
+listed yet" leaves it blank. Every type routes to `AE`. The status cards are
+removed from the DOM on these pages, and the select on every other page.
+
+Which pages: `CFG.TYPE_PATHS` (`/get/restaurant-pos`, `/get/pos-systems-for-bars`,
+`/compare/toast`), or `data-upserve-type="1"` on a wrapper, or
+`window.USV_ASK_TYPE = true`, or `?type=1` to preview. Same rules as the revenue
+switch; `data-upserve-type="0"` is a deliberate no.
+
 ### Skip "Who are you?" — for prospect-only pages
 
 A page that only gets new business (a paid landing page, say) can answer step 1
@@ -634,7 +655,10 @@ page's channel, the UTMs are the click's.
 
 | Branch | Answer | `routing_owner` |
 |---|---|---|
-| Prospect | Any restaurant type | `AE` |
+| Prospect | Brand-new opening | `AE` |
+| Prospect | Replacing current POS | `AE` |
+| Prospect | Exploring / not sure | `AE` |
+| Prospect (type page) | Any restaurant type | `AE` |
 | Customer | Add a new location | `AM` |
 | Customer | Add new products | `AM` |
 | Customer | Product help | `SUPPORT` |
@@ -642,7 +666,7 @@ page's channel, the UTMs are the click's.
 | Customer | Something else | `SUPPORT` |
 
 The question that was **not** asked never reaches Default — a prospect never
-sends `help_topic`, a customer never sends `restaurant_type`. An empty field
+sends `help_topic`, a customer never sends `restaurant_status`. An empty field
 reads as missing data; an absent one reads as not applicable.
 
 ### The SUPPORT outcome
@@ -696,7 +720,7 @@ in the field itself), `restaurant_name` (the Google display name when one was
 picked, otherwise what they typed).
 
 **Qualification** — `visitor_type` (`prospect` / `current_customer`), plus
-either `restaurant_type` or `help_topic` depending on the branch, and
+either `restaurant_status` or `help_topic` depending on the branch, and
 `routing_owner`, plus `annual_revenue` on the prospect branch of a page that
 asks for it.
 
@@ -739,7 +763,7 @@ not in a submission never appears in the mapping UI, so every field is sent on
 every submission — blank when unknown — rather than omitted when empty.
 
 Two exceptions. The branch question: a prospect never sends `help_topic` and a
-customer never sends `restaurant_type`, because there a blank would misread as
+customer never sends `restaurant_status`, because there a blank would misread as
 "answered with nothing" instead of "not applicable". And `annual_revenue`, which
 only exists on a page that asks for it, and only once a range is picked.
 
@@ -750,7 +774,7 @@ upserve.com/book-a-demo?updateDefaultFields=true&rev=1
 ```
 
 1. Run it once as **new to Upserve**, picking a revenue range → registers
-   everything, plus `restaurant_type` and `annual_revenue`
+   everything, plus `restaurant_status` and `annual_revenue`
 2. Run it once as **already a customer** → adds `help_topic`
 
 `rev=1` switches the revenue question on for that visit only (see
@@ -774,7 +798,7 @@ Every field therefore carries an explicit label, all of them in one place:
 FIELDS : {
   place_postal_code : 'Restaurant ZIP',
   place_hours       : 'Opening hours',
-  routing_owner     : 'Routing owner (AE, SDR, AM or SUPPORT)',
+  routing_owner     : 'Routing owner',
   ...
 }
 ```
