@@ -575,8 +575,13 @@ with values spelled as the Salesforce Lead picklist **Restaurant Type**
 Required. Google's category pre-fills it as a fallback (a bar listing picks
 Bar / brewery, a seafood restaurant Full service, and so on); the visitor can
 change it, and a later Google match never overwrites their own pick. "Not
-listed yet" leaves it blank. Every type routes to `AE`. The status cards are
-removed from the DOM on these pages, and the select on every other page.
+listed yet" leaves it blank. Every type routes to `AE`.
+
+Both questions stay in the page everywhere; the one a page does not ask is
+`hidden` and loses its `name` at submit, so it never reaches Default. Do not
+remove it from the DOM instead: Default's pixel builds the form's field catalog
+from the page, and a field missing on some pages shows up in Default as
+"removed", and approving that drops it from the mapping the workflow uses.
 
 Which pages: `CFG.TYPE_PATHS` (`/get/restaurant-pos`, `/get/pos-systems-for-bars`,
 `/compare/toast`), or `data-upserve-type="1"` on a wrapper, or
