@@ -2007,7 +2007,7 @@ test('a type page asks restaurant type, not where they are', async ({ page }) =>
   await continueToStep2(page);
   await expect(page.getByText(/tell us about your restaurant/i)).toBeVisible();
   await expect(page.locator(TYPE_SEL)).toBeVisible();
-  expect(await page.locator('input[name="restaurant_status"]').count()).toBe(0);
+  await expect(page.locator('div:has(> [value="exploring"])')).toBeHidden();
   const opts = await page.locator(TYPE_SEL + ' option').evaluateAll((os) =>
     os.map((o) => [o.value, o.textContent.trim()]));
   expect(opts).toEqual([
@@ -2024,7 +2024,7 @@ test('every other page keeps the status cards and sends no restaurant_type', asy
   await open(page, 'prospect');
   await pickRestaurant(page, 'Tautog');
   await continueToStep2(page);
-  expect(await page.locator(TYPE_SEL).count()).toBe(0);
+  await expect(page.locator(TYPE_SEL)).toBeHidden();
   await fillContact(page);
   await submit(page);
   await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
@@ -2091,6 +2091,17 @@ test('data-upserve-type="0" keeps the status cards', async ({ page }) => {
   await open(page, 'prospect', buildPage({ type: '0' }));
   await pickRestaurant(page, 'Tautog');
   await continueToStep2(page);
-  expect(await page.locator(TYPE_SEL).count()).toBe(0);
+  await expect(page.locator(TYPE_SEL)).toBeHidden();
   await expect(page.locator('div:has(> [value="exploring"])')).toBeVisible();
+});
+
+/* Default's pixel builds the form's field catalog from the page. A question
+   missing on some pages reads to it as a deleted field, so both stay in the
+   DOM everywhere and only the unasked one is hidden. */
+test('both questions are in every page, so Default sees one field set', async ({ page }) => {
+  for (const html of [undefined, HTML_TYPE]) {
+    await open(page, 'prospect', html);
+    expect(await page.locator(TYPE_SEL).count()).toBe(1);
+    expect(await page.locator('input[name="restaurant_status"]').count()).toBe(3);
+  }
 });

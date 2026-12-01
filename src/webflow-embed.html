@@ -83,6 +83,9 @@
   min-width:0;
 }
 #usv-demo *,#usv-demo *::before,#usv-demo *::after{box-sizing:border-box;}
+/* A class that sets display (.usv-cards is a grid) would otherwise beat the
+   browser's own [hidden]{display:none}. */
+#usv-demo [hidden]{display:none!important;}
 /* Every icon is a line drawing in the text colour; each carries only its geometry
    and stroke width. The Google mark opts out below. */
 #usv-demo svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;}
@@ -1032,13 +1035,16 @@
     return false;
   }
 
-  /* One field, two questions: whichever this page does not ask is removed,
-     so it can never reach Default. */
+  /* One field, two questions. The one this page does not ask is hidden, not
+     removed: Default's pixel reads the form's fields off the page, and a field
+     missing on some pages reads to it as deleted, which would drop
+     restaurant_status (or restaurant_type) from the catalog the workflow maps.
+     syncHiddenFields() strips its name at submit, so it never reaches Default. */
   var ASK_TYPE = asks('USV_ASK_TYPE', 'type', 'type', CFG.TYPE_PATHS);
   (function () {
     var dead = ASK_TYPE ? rq('#usv-f-status fieldset')
                         : document.getElementById('usv-type-wrap');
-    if (dead && dead.parentNode) dead.parentNode.removeChild(dead);
+    if (dead) dead.hidden = true;
   })();
 
   var ASK_REVENUE = askRevenue();
@@ -2404,7 +2410,8 @@ var TLDS = 'com net org edu gov co io us ca biz info me'.split(' ');
     /* Whichever question was not asked must not reach Default at all —
        an empty restaurant_status on an AM lead reads as missing data. */
     var unused = rqa(isCustomer()
-      ? '[name="restaurant_status"],[name="restaurant_type"]' : 'input[name="help_topic"]'), un;
+      ? '[name="restaurant_status"],[name="restaurant_type"]'
+      : '[name="help_topic"],[name="restaurant_' + (ASK_TYPE ? 'status"]' : 'type"]')), un;
     for (un = 0; un < unused.length; un++) unused[un].removeAttribute('name');
 
     /* The traps have done their job by the time we get here. Drop their names
