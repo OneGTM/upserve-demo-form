@@ -206,6 +206,8 @@ function minifyCss(css) {
     .replace(/;}/g, '}')
     .replace(/\s*!important/g, '!important')
     .replace(/:\s*0px\b/g, ':0')
+    /* `ease` is the default timing function, so `.15s ease` is just `.15s`. */
+    .replace(/(\d(?:m?s)) ease(?=[,;}])/g, '$1')
     /* #ffffff -> #fff. Only the repeating ones, which is the only case where
        the short form is the same colour. */
     .replace(/#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3\b/gi, '#$1$2$3')
