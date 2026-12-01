@@ -659,10 +659,10 @@
                 <select class="usv-input" id="usv-type" name="restaurant_type">
                   <option value="" selected disabled>Choose one</option>
                   <option value="Full Service">Full service</option>
-                  <option value="Quick Service">Quick service / fast casual</option>
+                  <option value="Quick Service / Fast Casual">Quick service / fast casual</option>
                   <option value="Cafe / Bakery">Cafe / bakery</option>
                   <option value="Bar / Brewery">Bar / brewery</option>
-                  <option value="Franchise / Chain">Franchise / chain location</option>
+                  <option value="Franchise / Chain Location">Franchise / chain location</option>
                   <option value="Other">Other</option>
                 </select>
               </div>
@@ -1685,7 +1685,7 @@
     for (var i = 0; !g && i < ts.length; i++) {
       t = String(ts[i] || '');
       g = /^(bar|pub|wine_bar|night_club|brew\w+|\w+_bar)$/.test(t) && t != 'snack_bar' ? 'Bar / Brewery'
-        : /^(fast_food|hamburger)_r|^(meal_takeaway|sandwich_shop|deli|snack_bar)$/.test(t) ? 'Quick Service'
+        : /^(fast_food|hamburger)_r|^(meal_takeaway|sandwich_shop|deli|snack_bar)$/.test(t) ? 'Quick Service / Fast Casual'
         : /^(cafe|coffee_shop|bakery|tea_house|\w+_shop)$/.test(t) ? 'Cafe / Bakery'
         : /restaurant$|^(steak_house|diner)$/.test(t) ? 'Full Service' : '';
     }

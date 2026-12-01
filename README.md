@@ -566,10 +566,10 @@ with values spelled as the Salesforce Lead picklist **Restaurant Type**
 | Shown | `restaurant_type` |
 |---|---|
 | Full service | `Full Service` |
-| Quick service / fast casual | `Quick Service` |
+| Quick service / fast casual | `Quick Service / Fast Casual` |
 | Cafe / bakery | `Cafe / Bakery` |
 | Bar / brewery | `Bar / Brewery` |
-| Franchise / chain location | `Franchise / Chain` |
+| Franchise / chain location | `Franchise / Chain Location` |
 | Other | `Other` |
 
 Required. Google's category pre-fills it as a fallback (a bar listing picks

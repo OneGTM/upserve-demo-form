@@ -1998,8 +1998,8 @@ test.describe('with JavaScript off', () => {
 
 const HTML_TYPE = buildPage({ type: '1' });
 const TYPE_SEL = 'select[name="restaurant_type"]';
-const TYPES = ['Full Service', 'Quick Service', 'Cafe / Bakery', 'Bar / Brewery',
-               'Franchise / Chain', 'Other'];
+const TYPES = ['Full Service', 'Quick Service / Fast Casual', 'Cafe / Bakery', 'Bar / Brewery',
+               'Franchise / Chain Location', 'Other'];
 
 test('a type page asks restaurant type, not where they are', async ({ page }) => {
   await open(page, 'prospect', HTML_TYPE);
@@ -2013,10 +2013,10 @@ test('a type page asks restaurant type, not where they are', async ({ page }) =>
   expect(opts).toEqual([
     ['', 'Choose one'],
     ['Full Service', 'Full service'],
-    ['Quick Service', 'Quick service / fast casual'],
+    ['Quick Service / Fast Casual', 'Quick service / fast casual'],
     ['Cafe / Bakery', 'Cafe / bakery'],
     ['Bar / Brewery', 'Bar / brewery'],
-    ['Franchise / Chain', 'Franchise / chain location'],
+    ['Franchise / Chain Location', 'Franchise / chain location'],
     ['Other', 'Other']]);
 });
 
@@ -2066,11 +2066,11 @@ test('"not listed yet" leaves the type for them, and it is required', async ({ p
   await submit(page);
   expect(await submissions(page)).toHaveLength(0);
   await expect(page.getByText(/pick the one that sounds like you/i)).toBeVisible();
-  await page.selectOption(TYPE_SEL, 'Franchise / Chain');
+  await page.selectOption(TYPE_SEL, 'Franchise / Chain Location');
   await expect(page.getByText(/pick the one that sounds like you/i)).toBeHidden();
   await submit(page);
   await expect.poll(() => submissions(page).then((s) => s.length)).toBe(1);
-  expect((await submissions(page))[0].fields.restaurant_type).toBe('Franchise / Chain');
+  expect((await submissions(page))[0].fields.restaurant_type).toBe('Franchise / Chain Location');
 });
 
 test('a customer on a type page sends neither question', async ({ page }) => {
